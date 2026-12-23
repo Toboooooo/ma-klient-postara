@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Má klient poštára?</title>
 <meta name="claude:search" content="Bezplatný nástroj pre účtovné kancelárie: vložíte zoznam klientov s DIČ a stránka v sieti Peppol overí, kto už má aktívneho digitálneho poštára pre eFaktúru a kto ešte nie. Výsledky sa dajú filtrovať a skopírovať ako CSV. Kontrolór Peppol ID, overenie e-faktúry.">
+<meta name="description" content="Zistite za pár sekúnd, ktorí klienti vašej účtovnej kancelárie ešte nemajú digitálneho poštára pre eFaktúru. Zadarmo, bez registrácie, až 300 DIČ naraz.">
+<meta property="og:title" content="Má klient poštára? Bezplatná kontrola pre účtovné kancelárie">
+<meta property="og:description" content="Vložte zoznam DIČ a uvidíte, kto ešte nemá digitálneho poštára pre eFaktúru. Poštára treba vybrať do 31. 12. 2026.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://toboooooo.github.io/ma-klient-postara/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -182,7 +187,7 @@ function parse(text){
     const line=raw.trim(); if(!line) continue;
     const m=line.match(/(?:SK\s?)?(\d[\d ]{8,14}\d)/i);
     let dic=m?m[1].replace(/\s/g,''):'';
-    let name=(m?line.replace(m[0],''):line).replace(/^[\s;,\t|"-]+|[\s;,\t|"-]+$/g,'').trim();
+    let name=(m?line.replace(m[0],''):line.split(/[;,\t|]/)[0]).replace(/^[\s;,\t|"-]+|[\s;,\t|"-]+$/g,'').trim();
     if(/^(n[aá]zov|klient|meno|firma)\b/i.test(name)&&!/^\d{10}$/.test(dic)) continue; // header row
     const key=dic||name;
     if(seen.has(key)) continue; seen.add(key);
@@ -234,7 +239,7 @@ function render(){
   <div class="bar" role="img" aria-label="${c.no} bez poštára, ${c.ok} s poštárom, ${c.err} chýb z ${n}"><i style="width:${p('no')};background:var(--no)"></i><i style="width:${p('ok')};background:var(--ok)"></i><i style="width:${p('err')};background:var(--warn)"></i></div>`;
   const vis=rows.filter(r=>filter==='all'||(filter==='err'?['err','bad'].includes(r.st):r.st===filter));
   $('tb').innerHTML=vis.length?vis.map(r=>`<tr><td>${esc(r.name)}</td><td>${esc(r.dic||'—')}</td><td class="st ${CLS[r.st]}">${LBL[r.st]}</td><td class="smp">${esc(r.smp)}</td></tr>`).join(''):`<tr><td colspan="4" class="empty">Žiadny klient v tomto filtri.</td></tr>`;
-  if(!running&&c.no) $('ctah').textContent=`${c.no} ${c.no===1?'klient ešte nemá':c.no<5?'klienti ešte nemajú':'klientov ešte nemá'} poštára. Máme pre nich hotový postup.`;
+  if(!running&&c.no) $('ctah').textContent=`${c.no} ${c.no===1?'klient ešte nemá':c.no<5?'klienti ešte nemajú':'klientov ešte nemá'} poštára. Tu je hotový postup, ako to vybaviť.`;
 }
 
 async function run(){
