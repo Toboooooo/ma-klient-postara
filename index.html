@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Má klient poštára?</title>
+<meta name="claude:search" content="Bezplatný nástroj pre účtovné kancelárie: vložíte zoznam klientov s DIČ a stránka v sieti Peppol overí, kto už má aktívneho digitálneho poštára pre eFaktúru a kto ešte nie. Výsledky sa dajú filtrovať a skopírovať ako CSV. Kontrolór Peppol ID, overenie e-faktúry.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e8eeee);--mut:light-dark(#5a6168,#9aa8aa);--teal:light-dark(#0b5d63,#4fb3ba);--tealbg:light-dark(#e6f1f1,#12282a);--rule:light-dark(#dfe3e6,#24343a);--card:light-dark(#f6f8f8,#111c1e);--ok:light-dark(#0b7a4b,#4cd39a);--no:light-dark(#b3261e,#ff8a80);--warn:light-dark(#8a5a00,#ffc65c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Libre Caslon Text",Georgia,serif;font-weight:400;line-height:1.05;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+a{color:var(--teal)}
+button,.btn{font:600 16px Inter,sans-serif;min-height:44px;padding:10px 18px;border-radius:8px;border:1px solid var(--teal);background:var(--teal);color:#fff;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button.ghost,.btn.ghost{background:transparent;color:var(--teal)}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--teal);color:#fff;font-size:14px}
+.top .wrap{display:flex;flex-wrap:wrap;gap:6px 18px;padding-block:9px;justify-content:space-between}
+.top b{font-weight:700}
+</style>
+<div class="top"><div class="wrap"><span>Poštára vybrať do <b>31. 12. 2026</b> · zmluvu uzavrieť do <b>28. 2. 2027</b></span><span id="cd"></span></div></div>
+
+<style>
+.hero{padding:40px 0 8px}
+.hero h1{font-size:clamp(34px,6vw,52px);max-width:16ch}
+.hero p{font-size:17px;color:var(--mut);max-width:62ch;margin:14px 0 0}
+</style>
+<header class="hero"><div class="wrap">
+<h1>Ktorí vaši klienti ešte nemajú digitálneho poštára?</h1>
+<p>Vložte zoznam klientov s DIČ. Nástroj každého overí priamo v sieti Peppol, kde musí byť od 1. 1. 2027 dosiahnuteľná každá firma aj živnostník. Zadarmo, bez registrácie, naraz až 300 klientov.</p>
+</div></header>
+
+<style>
+.tool{padding:24px 0 40px}
+.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:1px solid var(--rule);border-radius:12px;padding:18px}
+label{font-weight:600;display:block;margin-bottom:6px}
+textarea{width:100%;min-height:230px;font:15px/1.5 ui-monospace,Menlo,monospace;padding:12px;border-radius:8px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);resize:vertical}
+.hint{font-size:13px;color:var(--mut);margin:8px 0 0}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
+.file{font-size:14px}
+.file input{font-size:14px;max-width:100%}
+.prog{height:8px;background:var(--rule);border-radius:4px;overflow:hidden;margin-top:14px}
+.prog i{display:block;height:100%;width:0;background:var(--teal);transition:width .2s}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.sum div{border-top:3px solid var(--rule);padding-top:8px}
+.sum b{display:block;font:400 clamp(30px,5vw,44px)/1 "Libre Caslon Text",Georgia,serif}
+.sum span{font-size:13px;color:var(--mut)}
+.sum .s-no{border-color:var(--no)}.sum .s-no b{color:var(--no)}
+.sum .s-ok{border-color:var(--ok)}.sum .s-ok b{color:var(--ok)}
+.bar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--rule);margin-bottom:16px}
+.bar i{display:block;height:100%}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.filters button{min-height:40px;padding:6px 14px;font-size:14px;background:transparent;color:var(--ink);border-color:var(--rule)}
+.filters button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mut);font-weight:600;border-bottom:1px solid var(--rule);padding:8px 6px}
+td{border-bottom:1px solid var(--rule);padding:9px 6px;vertical-align:top}
+.st{font-weight:600;white-space:nowrap}
+.st.ok{color:var(--ok)}.st.no{color:var(--no)}.st.err{color:var(--warn)}.st.wait{color:var(--mut)}
+.smp{font-size:13px;color:var(--mut);overflow-wrap:anywhere}
+.empty{color:var(--mut);padding:30px 0;text-align:center}
+.demo{background:var(--tealbg);border-left:4px solid var(--teal);padding:12px 14px;border-radius:6px;margin-bottom:14px;font-size:14px}
+.demo button{margin-top:8px;min-height:40px;font-size:14px}
+.tag{font-size:12px;color:var(--mut)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--mut);font-size:12px;white-space:normal}.stack td:empty{display:none}}
+</style>
+<main class="tool"><div class="wrap grid">
+<section class="panel" aria-labelledby="inl">
+<label id="inl" for="list">Zoznam klientov</label>
+<textarea id="list" spellcheck="false">Kaviareň Pod Hradom s.r.o.; 2120345671
+Ján Novák – stolárstvo; 1045678902
+Zelená záhrada, s.r.o.; SK2023456787
+Autoservis Rýchly; 2034567811
+Mária Kováčová; 1078901234</textarea>
+<p class="hint">Jeden klient na riadok: názov a DIČ (10 číslic), oddelené bodkočiarkou, čiarkou alebo tabulátorom. Funguje aj IČ DPH (SK…) alebo stĺpec skopírovaný z Excelu. Predvyplnené mená a čísla sú len ukážka.</p>
+<div class="row file"><span>alebo súbor CSV:</span><input type="file" id="csv" accept=".csv,.txt,text/csv,text/plain"></div>
+<div class="row"><button id="go">Overiť klientov</button><button class="ghost" id="clr">Vymazať</button></div>
+<div class="prog" aria-hidden="true"><i id="pg"></i></div>
+<p class="hint" id="pmsg">DIČ sa nikam neukladá a nič sa neodosiela autorovi stránky. Do DNS odchádza iba odtlačok (hash) čísla, rovnako ako pri bežnom doručovaní e-faktúry.</p>
+</section>
+
+<section aria-labelledby="resh" aria-live="polite">
+<h2 id="resh" style="font-size:28px;margin-bottom:14px">Výsledok</h2>
+<div id="demo"></div>
+<div id="sumbox"></div>
+<div class="filters" id="flt" hidden>
+<button data-f="all" aria-pressed="true">Všetci</button><button data-f="no" aria-pressed="false">Bez poštára</button><button data-f="ok" aria-pressed="false">S poštárom</button><button data-f="err" aria-pressed="false">Chyby</button>
+</div>
+<div class="scroll"><table class="stack" id="tbl" hidden><thead><tr><th>Klient</th><th>DIČ</th><th>Stav</th><th>Prevádzkovateľ (SMP)</th></tr></thead><tbody id="tb"></tbody></table></div>
+<p class="empty" id="emp">Kliknite na „Overiť klientov“ a výsledok sa zobrazí tu.</p>
+<div class="row" id="exp" hidden><button class="ghost" id="cp">Kopírovať ako CSV</button><button class="ghost" id="dl">Stiahnuť CSV</button><span class="tag" id="cpm"></span></div>
+</section>
+</div></main>
+
+<style>
+.how{border-top:1px solid var(--rule);padding:40px 0}
+.how h2{font-size:clamp(26px,4vw,36px);margin-bottom:20px}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+@media(max-width:760px){.steps{grid-template-columns:minmax(0,1fr)}}
+.steps b{display:block;font-size:17px;margin-bottom:4px}
+.steps p{margin:0;color:var(--mut)}
+.steps div{border-top:3px solid var(--teal);padding-top:12px}
+</style>
+<section class="how"><div class="wrap">
+<h2>Čo výsledok znamená</h2>
+<div class="steps">
+<div><b class="st ok">Má poštára</b><p>DIČ je zaregistrované v sieti Peppol (identifikátor 0245:DIČ). Klient vie e-faktúry prijímať. Zobrazí sa aj adresa SMP, podľa ktorej často spoznáte poskytovateľa.</p></div>
+<div><b class="st no">Bez poštára</b><p>V sieti sa nenašiel. Buď si poštára ešte nevybral, alebo ho vybral len nedávno a poskytovateľ ho zatiaľ neaktivoval. Overte to s klientom alebo na portáli finančnej správy.</p></div>
+<div><b class="st err">Chyba</b><p>Neplatné DIČ (nemá 10 číslic) alebo dočasný výpadok overovania. Opravte číslo alebo spustite overenie znova.</p></div>
+</div>
+</div></section>
+
+<style>
+.cta{background:var(--teal);color:#fff;padding:44px 0}
+.cta .wrap{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:24px;align-items:center}
+@media(max-width:760px){.cta .wrap{grid-template-columns:minmax(0,1fr)}}
+.cta h2{font-size:clamp(28px,4.5vw,42px)}
+.cta p{margin:12px 0 0;opacity:.9;max-width:60ch}
+.cta .btns{display:flex;flex-direction:column;gap:10px}
+.cta .btn{background:#fff;color:#0b5d63;border-color:#fff}
+.cta .btn.ghost{background:transparent;color:#fff}
+.cta small{opacity:.85;font-size:13px}
+</style>
+<section class="cta"><div class="wrap">
+<div><h2 id="ctah">Klienti bez poštára? Máme pre nich hotový postup.</h2>
+<p>eFaktúra Kit pre účtovné kancelárie: 23 strán + Excel tracker. Nájdete v ňom presný postup výberu poštára, hotové e-maily klientom a prehľad, ktorý klient je v akom stave. Stihnete to do 28. 2. 2027.</p></div>
+<div class="btns">
+<a class="btn" href="https://tobiaspotocnak.gumroad.com/l/efaktura-kit" target="_blank" rel="noopener">eFaktúra Kit · 30 € bez DPH</a>
+<a class="btn ghost" href="https://tobiaspotocnak.gumroad.com/l/efaktura-ukazka" target="_blank" rel="noopener">Ukážka zadarmo (4 strany)</a>
+<small>Nástroj je nezávislý a nie je službou finančnej správy ani žiadneho poštára.</small>
+</div>
+</div></section>
+
+<style>
+.faq{padding:40px 0 56px}
+.faq h2{font-size:clamp(26px,4vw,36px);margin-bottom:12px}
+details{border-bottom:1px solid var(--rule);padding:14px 0;max-width:820px}
+summary{font-weight:600;cursor:pointer;min-height:28px}
+details p{color:var(--mut);margin:8px 0 0}
+footer{border-top:1px solid var(--rule);padding:20px 0;font-size:13px;color:var(--mut)}
+</style>
+<section class="faq"><div class="wrap">
+<h2>Časté otázky</h2>
+<details><summary>Odkiaľ nástroj berie údaje?</summary><p>Z centrálneho registra siete Peppol (SML). Každý poštár musí svojho klienta zaregistrovať pod identifikátorom 0245:DIČ, inak mu žiadna e-faktúra nepríde. Nástroj sa pýta presne tohto registra, rovnako ako to robí systém odosielateľa faktúry.</p></details>
+<details><summary>Prečo DIČ a nie IČO alebo IČ DPH?</summary><p>Slovenská eFaktúra adresuje firmy podľa DIČ. Ak vložíte IČ DPH v tvare SK + 10 číslic, nástroj z neho použije týchto 10 číslic, ktoré sa pri slovenských platiteľoch zhodujú s DIČ.</p></details>
+<details><summary>Musia mať poštára aj neplatitelia DPH?</summary><p>Áno. Od 1. 1. 2027 musia e-faktúry prijímať všetky firmy a živnostníci vrátane neplatiteľov DPH. Vystavovať ich zatiaľ nemusia.</p></details>
+<details><summary>Klient tvrdí, že poštára má, ale nástroj ho nenašiel.</summary><p>Výber na portáli finančnej správy a aktivácia u poskytovateľa nie sú to isté. Kým poskytovateľ klienta v sieti nezaregistruje, e-faktúry sa k nemu nedostanú. Odporučte klientovi, nech si stav overí u svojho poštára.</p></details>
+<details><summary>Ukladáte niekde zoznam mojich klientov?</summary><p>Nie. Všetko beží vo vašom prehliadači. Overenie prebieha cez verejné DNS (Google, záložne Cloudflare), ktoré vidí iba hash čísla, nie názov klienta.</p></details>
+</div></section>
+<footer><div class="wrap">Má klient poštára? · Tobiáš Potočňák · Výsledok je orientačný a nenahrádza overenie na portáli finančnej správy.</div></footer>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const ZONES=['participant.sml.prod.tech.peppol.org'];
+const MAX=300;
+let rows=[],filter='all',demo=false,running=false;
+
+// countdown to 31. 12. 2026 (local date)
+{const t=new Date();t.setHours(0,0,0,0);const d=Math.round((new Date(2026,11,31)-t)/864e5);
+ $('cd').textContent=d>0?`Do výberu poštára ostáva ${d} ${d===1?'deň':d<5?'dni':'dní'}`:d===0?'Dnes je posledný deň na výber poštára':'Vybrať poštára treba čo najskôr';}
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function parse(text){
+  const out=[],seen=new Set();
+  for(const raw of text.split(/\r?\n/)){
+    const line=raw.trim(); if(!line) continue;
+    const m=line.match(/(?:SK\s?)?(\d[\d ]{8,14}\d)/i);
+    let dic=m?m[1].replace(/\s/g,''):'';
+    let name=(m?line.replace(m[0],''):line).replace(/^[\s;,\t|"-]+|[\s;,\t|"-]+$/g,'').trim();
+    if(/^(n[aá]zov|klient|meno|firma)\b/i.test(name)&&!/^\d{10}$/.test(dic)) continue; // header row
+    const key=dic||name;
+    if(seen.has(key)) continue; seen.add(key);
+    out.push({name:name||'—',dic,st:/^\d{10}$/.test(dic)?'wait':'bad',smp:''});
+    if(out.length>=MAX) break;
+  }
+  return out;
+}
+
+const B32='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+function b32(bytes){let bits=0,val=0,o='';for(const b of bytes){val=(val<<8)|b;bits+=8;while(bits>=5){o+=B32[(val>>>(bits-5))&31];bits-=5;}}if(bits>0)o+=B32[(val<<(5-bits))&31];return o;}
+async function hashId(dic){const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(('0245:'+dic).toLowerCase()));return b32(new Uint8Array(d));}
+
+async function doh(name){
+  const urls=[`https://dns.google/resolve?name=${name}&type=NAPTR`,`https://cloudflare-dns.com/dns-query?name=${name}&type=NAPTR&ct=application/dns-json`];
+  let lastErr;
+  for(const u of urls){
+    try{const r=await fetch(u,{headers:{accept:'application/dns-json'}});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json();}
+    catch(e){lastErr=e;}
+  }
+  throw lastErr;
+}
+function smpFrom(ans){
+  for(const a of ans||[]){if(a.type!==35)continue;const m=String(a.data).match(/!([a-z]+:\/\/[^!]+)!/i);if(m){try{return new URL(m[1]).host}catch{return m[1]}}return 'nájdené'}
+  return '';
+}
+
+async function check(r){
+  const h=await hashId(r.dic);
+  if(demo){await new Promise(z=>setTimeout(z,120));const ok='ABCDEFGHIJKLM'.includes(h[0]);r.st=ok?'ok':'no';r.smp=ok?'smp.ukazkovy-postar.sk':'';return;}
+  let nx=0;
+  for(const z of ZONES){
+    const j=await doh(`${h}.iso6523-actorid-upis.${z}`);
+    if(j.Status===0&&(j.Answer||[]).some(a=>a.type===35)){r.st='ok';r.smp=smpFrom(j.Answer);return;}
+    if(j.Status===3||j.Status===0) nx++;
+  }
+  r.st=nx===ZONES.length?'no':'err';
+}
+
+const LBL={ok:'Má poštára',no:'Bez poštára',err:'Chyba overenia',bad:'Neplatné DIČ',wait:'Overujem…'};
+const CLS={ok:'ok',no:'no',err:'err',bad:'err',wait:'wait'};
+function render(){
+  const n=rows.length,c={ok:0,no:0,err:0};
+  for(const r of rows){if(r.st==='ok')c.ok++;else if(r.st==='no')c.no++;else if(r.st!=='wait')c.err++;}
+  $('emp').hidden=n>0;$('tbl').hidden=!n;$('flt').hidden=!n;$('exp').hidden=!n||running;
+  if(!n){$('sumbox').innerHTML='';$('tb').innerHTML='';return;}
+  const p=k=>(c[k]/n*100).toFixed(1)+'%';
+  $('sumbox').innerHTML=`<div class="sum"><div class="s-no"><b>${c.no}</b><span>bez poštára</span></div><div class="s-ok"><b>${c.ok}</b><span>s poštárom</span></div><div><b>${c.err}</b><span>chyby / neplatné</span></div></div>
+  <div class="bar" role="img" aria-label="${c.no} bez poštára, ${c.ok} s poštárom, ${c.err} chýb z ${n}"><i style="width:${p('no')};background:var(--no)"></i><i style="width:${p('ok')};background:var(--ok)"></i><i style="width:${p('err')};background:var(--warn)"></i></div>`;
+  const vis=rows.filter(r=>filter==='all'||(filter==='err'?['err','bad'].includes(r.st):r.st===filter));
+  $('tb').innerHTML=vis.length?vis.map(r=>`<tr><td>${esc(r.name)}</td><td>${esc(r.dic||'—')}</td><td class="st ${CLS[r.st]}">${LBL[r.st]}</td><td class="smp">${esc(r.smp)}</td></tr>`).join(''):`<tr><td colspan="4" class="empty">Žiadny klient v tomto filtri.</td></tr>`;
+  if(!running&&c.no) $('ctah').textContent=`${c.no} ${c.no===1?'klient ešte nemá':c.no<5?'klienti ešte nemajú':'klientov ešte nemá'} poštára. Máme pre nich hotový postup.`;
+}
+
+async function run(){
+  if(running) return;
+  if(!window.crypto?.subtle){$('pmsg').textContent='Tento prehliadač nepodporuje potrebné šifrovanie. Otvorte stránku cez https v aktuálnom prehliadači.';return;}
+  rows=parse($('list').value); filter='all'; syncF();
+  if(!rows.length){render();$('emp').hidden=false;$('emp').textContent='Nenašiel som žiadneho klienta. Vložte aspoň jeden riadok s DIČ.';return;}
+  running=true;$('go').disabled=true;$('pg').style.width='0';render();
+  const todo=rows.filter(r=>r.st==='wait');let done=0,netFail=0,idx=0;
+  async function worker(){while(idx<todo.length){const r=todo[idx++];try{await check(r);}catch(e){r.st='err';netFail++;}done++;$('pg').style.width=(done/todo.length*100)+'%';render();}}
+  await Promise.all([worker(),worker(),worker()]);
+  running=false;$('go').disabled=false;
+  $('pmsg').textContent=`Overené ${new Date().toLocaleString('sk-SK')}${demo?' (ukážkový režim)':''}.`;
+  if(!demo&&todo.length&&netFail===todo.length) showDemoOffer();
+  render();
+}
+
+function showDemoOffer(){
+  $('demo').innerHTML=`<div class="demo"><b>Overovanie sa nepodarilo spojiť so sieťou.</b> V náhľade Claude sú externé dopyty blokované; na vašom webe beží overenie naživo. Ak sa to stane na webe, skúste to o chvíľu znova.<br><button id="dm">Zobraziť ukážkové výsledky</button></div>`;
+  $('dm').onclick=()=>{demo=true;$('demo').innerHTML='<div class="demo"><b>Ukážkový režim.</b> Výsledky sú vymyslené, len aby bolo vidieť, ako stránka vyzerá. Skutočné overenie beží po nasadení na web.</div>';run();};
+}
+
+function csv(){const q=s=>'"'+String(s).replace(/"/g,'""')+'"';return ['Klient;DIČ;Stav;SMP'].concat(rows.map(r=>[r.name,r.dic,LBL[r.st],r.smp].map(q).join(';'))).join('\n');}
+function syncF(){for(const b of $('flt').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.f===filter);}
+
+$('go').addEventListener('click',run);
+$('clr').addEventListener('click',()=>{$('list').value='';rows=[];render();$('list').focus();});
+$('flt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filter=b.dataset.f;syncF();render();});
+$('csv').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;$('list').value=(await f.text()).slice(0,200000);});
+$('cp').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(csv());$('cpm').textContent='Skopírované. Vložte do Excelu.';}catch{$('cpm').textContent='Kopírovanie zlyhalo, použite Stiahnuť CSV.';}});
+$('dl').addEventListener('click',()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv()],{type:'text/csv'}));a.download='klienti-postar.csv';document.body.appendChild(a);a.click();a.remove();$('cpm').textContent='';}catch{$('cpm').textContent='Sťahovanie tu nefunguje, použite Kopírovať.';}});
+addEventListener('claude:export',e=>e.detail.setRows('#tbl',rows.map(r=>({Klient:r.name,'DIČ':r.dic,Stav:LBL[r.st],SMP:r.smp}))));
+render();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#list').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
