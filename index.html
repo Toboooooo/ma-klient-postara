@@ -37,7 +37,7 @@ button:disabled{opacity:.55;cursor:default}
 .top{background:var(--teal);color:#fff;font-size:14px}
 .top .wrap{display:flex;flex-wrap:wrap;gap:4px 18px;padding-block:9px;justify-content:space-between}
 </style>
-<div class="top"><div class="wrap"><span>Poštára vybrať do <b>31. 12. 2026</b> · zmluvu uzavrieť do <b>28. 2. 2027</b></span><span id="cd"></span></div></div>
+<div class="top"><div class="wrap"><span>eFaktúra platí od <b>1. 1. 2027</b> · kto vybral poštára do 31. 12. 2026, má na zmluvu čas do <b>28. 2. 2027</b></span><span id="cd"></span></div></div>
 
 <style>
 .hero{background:var(--tealbg);padding:44px 0 48px}
@@ -225,7 +225,7 @@ const MAX=300;
 let rows=[],filter='all',demo=false,running=false;
 
 {const t=new Date();t.setHours(0,0,0,0);const d=Math.round((new Date(2026,11,31)-t)/864e5);
- $('cd').textContent=d>0?`Do výberu poštára ostáva ${d} ${d===1?'deň':d<5?'dni':'dní'}`:d===0?'Dnes je posledný deň na výber poštára':'Vybrať poštára treba čo najskôr';}
+ $('cd').textContent=d>0?`Do výberu poštára ostáva ${d} ${d===1?'deň':d<5?'dni':'dní'}`:d===0?'Dnes je posledný deň na výber poštára':'Bez poštára vám e-faktúry nedorazia';}
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const B32='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
